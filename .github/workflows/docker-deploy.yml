@@ -10,7 +10,7 @@ env:
 
 jobs:
   build-and-deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm   # runner ARM64: la imagen queda compatible con el servidor ARM64 de Azure
     steps:
       - name: 1. Descargar el código
         uses: actions/checkout@v4
@@ -28,17 +28,13 @@ jobs:
         run: docker push --all-tags $IMAGE
 
       - name: 5. Desplegar en el servidor por SSH
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.REMOTE_HOST }}
-          username: ${{ secrets.REMOTE_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            cd ~/app
-            docker compose pull
-            docker compose down
-            docker compose up -d
-            docker image prune -f
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+            ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }} \
+            "cd ~/app && docker compose pull && docker compose down && docker compose up -d && docker image prune -f"
 
       - name: 6. Resumen
         run: |
