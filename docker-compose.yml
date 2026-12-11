@@ -1,0 +1,7 @@
+services:
+  web:
+    image: TU_USUARIO_DOCKERHUB/pipeline-docker:latest
+    container_name: pipeline-docker
+    ports:
+      - "8080:80"
+    restart: unless-stopped
